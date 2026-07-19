@@ -121,6 +121,7 @@ The frontend needs no custom env vars — it switches API base URL via Vite's bu
 
 ## Known issues
 
-This project has several documented bugs (some with security impact). Before relying on it in
-production, review [`docs/KNOWN_ISSUES.md`](./docs/KNOWN_ISSUES.md) — the highest-priority
-items are IDOR on contact read/update (#4) and the missing unique email index (#7).
+✅ **All previously documented issues have been resolved** (2026-07-19) — including the
+IDOR on contact read/update (#4) and the missing unique email index (#7). See
+[`docs/KNOWN_ISSUES.md`](./docs/KNOWN_ISSUES.md) for the full record of what each bug was,
+how it hit us, and how it was fixed.

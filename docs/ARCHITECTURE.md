@@ -68,10 +68,12 @@ Classic layered Express: **route → middleware → controller → model → dat
 3. **CORS** — `origin: "http://localhost:5173"`, `credentials: true` (`index.js:16`). The
    `credentials: true` is essential so the browser sends/receives the auth cookie cross-origin.
 4. Mounts routers: `/api/users` (`index.js:21`) and `/api/contacts` (`index.js:22`).
-5. Serves the built React app from `../Frontend/dist` plus a regex SPA catch-all
-   `app.get(/(.*)/, …)` (`index.js:24-28`) that returns `index.html` for any non-API path
-   so client-side routing works. (The regex form is required by Express 5, which removed
-   the old `"*"` string wildcard.)
+5. **In production** (`NODE_ENV === "production"`), serves the built React app from
+   `../../Frontend/dist` plus a regex SPA catch-all `app.get(/(.*)/, …)` that returns
+   `index.html` for any non-API path so client-side routing works. `__dirname` is derived
+   from the module location via `fileURLToPath(import.meta.url)`, so the path resolves
+   correctly regardless of the process's working directory. (The regex catch-all form is
+   required by Express 5, which removed the old `"*"` string wildcard.)
 6. `app.listen(PORT)` then calls `connectDB()` in the callback (`index.js:30`).
 
 ### Authentication — cookie-based JWT
@@ -106,8 +108,8 @@ httpOnly cookie** — not a token in localStorage, not an `Authorization` header
 | GET | `/api/users/health` | inline | public | uptime probe → `{status, message, timestamp}` |
 | GET | `/api/contacts/` | `getContacts` | 🔒 | lists only `userId == req.user._id` |
 | POST | `/api/contacts/` | `createContact` | 🔒 | `{name,email,phone}`, stamps `userId` |
-| GET | `/api/contacts/:id` | `getContactById` | 🔒 | ⚠ no ownership check (see §7) |
-| PUT | `/api/contacts/:id` | `updateContact` | 🔒 | ⚠ no ownership check (see §7) |
+| GET | `/api/contacts/:id` | `getContactById` | 🔒 | ✅ ownership-checked |
+| PUT | `/api/contacts/:id` | `updateContact` | 🔒 | ✅ ownership-checked |
 | DELETE | `/api/contacts/:id` | `deleteContact` | 🔒 | ✅ ownership-checked |
 
 `🔒` = protected by `validateToken`.
@@ -128,7 +130,7 @@ of the login page). Guards are inline ternaries with `<Navigate>`:
 | `/login` | `LoginPage` | guest-only — redirect to `/` if logged in |
 | `/signup` | `SignupPage` | guest-only |
 | `/userinfo` | `UserInfo` | protected |
-| `/settings` | `SettingsPage` | **currently unguarded** |
+| `/settings` | `SettingsPage` | protected — redirect to `/login` if logged out |
 
 ### State — Zustand (three small stores)
 
@@ -208,29 +210,30 @@ The frontend uses no custom env vars — only Vite's built-in `import.meta.env.M
 
 ---
 
-## 7. Known issues & gotchas
+## 7. Resolved issues & gotchas
 
-These are real, verified issues in the current code — documented for awareness, not yet fixed.
+All previously documented issues have been **resolved** (2026-07-19). The full record —
+what was wrong, how it hit us, and how each was fixed — lives in
+[`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md). Summary of what changed:
 
-1. **`samesite` typo** (`Backend/src/lib/utils.js:11`) — should be `sameSite`; the intended
-   `SameSite=Strict` CSRF protection is silently ignored.
-2. **`timeStamps` typo** in both schemas — Mongoose expects `timestamps`, so `createdAt` /
-   `updatedAt` are never generated.
-3. **`signUp` duplicate-email check doesn't `return`** — on an existing email it responds and
-   then keeps executing, risking a "headers already sent" error.
-4. **IDOR:** `getContactById` and `updateContact` don't verify the contact belongs to the
-   caller — only `deleteContact` does. A logged-in user could read/edit another user's
-   contact by ID.
-5. **Signup spinner never shows** — `useAuthStore` sets `isSigninUp` but resets
-   `isSigningUp`; `SignupPage` reads the always-false key.
-6. **Brittle error toasts** — the auth store reads `error.response.data.message` without
-   optional chaining (throws on a network error). The contact store already uses `?.`.
-7. **No unique email index** — `email` uniqueness is enforced only in app code (and that
-   check is partly broken, see #3), not by a schema `unique` index.
-8. **No `NODE_ENV` guard** around static serving; the `Frontend/dist` path assumes the
-   process runs with `Backend/` as its working directory.
-9. **Minor frontend:** `/settings` is unguarded; table rows are keyed by array index rather
-   than `_id`; `SettingsPage` has an invalid `text-{11px}` class.
+1. **`samesite` typo** (`Backend/src/lib/utils.js`) — renamed to `sameSite`, and `secure` is
+   now enabled in production, so `SameSite=Strict` CSRF protection actually applies.
+2. **`timeStamps` typo** — fixed to `timestamps` in both schemas, so `createdAt` / `updatedAt`
+   are now generated on new documents.
+3. **`signUp` duplicate-email check** — now `return`s a `409 Conflict`, so execution stops
+   instead of continuing into a "headers already sent" error.
+4. **IDOR** — `getContactById` and `updateContact` now verify ownership (`403` otherwise),
+   matching `deleteContact`.
+5. **Signup spinner** — the store uses `isSigningUp` consistently, so the button
+   disables/spins and no longer double-submits.
+6. **Error toasts** — the auth store now uses optional chaining with a fallback message, so a
+   network error no longer throws inside the catch.
+7. **Unique email index** — `email` now has a `unique: true` index, so the database rejects
+   duplicate accounts.
+8. **Static serving** — the `Frontend/dist` path is derived from the module location and
+   guarded by `NODE_ENV === "production"`.
+9. **Minor frontend** — `/settings` is guarded, table rows are keyed by `_id`, and the
+   invalid `text-{11px}` class is now `text-[11px]`.
 
 ---
 

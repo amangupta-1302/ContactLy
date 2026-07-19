@@ -21,6 +21,9 @@ export const getContactById = async (req, res) => {
         if (!contact) {
             return res.status(404).json({ message: "No contacts associated with this id " })
         }
+        if (contact.userId.toString() !== req.user.id) {
+            return res.status(403).json({ message: "User is unauthorized to access this contact" })
+        }
         return res.status(200).json({ message: "Contact found", contact })
     } catch (error) {
         console.log("Error while getContactbyid controller:", error.message)
@@ -35,6 +38,9 @@ export const updateContact = async (req, res) => {
         const contact = await Contact.findById(id)
         if (!contact) {
             return res.status(403).json("No contact found")
+        }
+        if (contact.userId.toString() !== req.user.id) {
+            return res.status(403).json({ message: "User is unauthorized to update this contact" })
         }
         const updatedContact = await Contact.findByIdAndUpdate(
             id, { name, email, phone }, { new: true }

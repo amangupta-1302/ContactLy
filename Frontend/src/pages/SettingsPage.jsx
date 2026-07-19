@@ -33,7 +33,7 @@ const SettingsPage = () => {
                   <div className="rounded bg-neutral"></div>
                 </div>
               </div>
-              <span className="text-{11px} font-medium truncate w-full text-center capitalize">
+              <span className="text-[11px] font-medium truncate w-full text-center capitalize">
                 {themeName}
               </span>
             </button>

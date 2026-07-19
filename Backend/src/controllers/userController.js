@@ -15,7 +15,7 @@ export const signUp = async (req, res) => {
         }
         const userExists = await User.findOne({ email })
         if (userExists) {
-            res.status(404).json({ message: "User already exists" })
+            return res.status(409).json({ message: "User already exists" })
         }
 
         const hashedPassword = await argon2.hash(password)

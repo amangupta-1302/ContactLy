@@ -21,7 +21,7 @@ const contactSchema = mongoose.Schema(
         }
     },
     {
-        timeStamps: true
+        timestamps: true
     }
 )
 const Contact = mongoose.model("Contact", contactSchema)

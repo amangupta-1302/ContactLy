@@ -82,8 +82,8 @@ const HomePage = () => {
                   </td>
                 </tr>
               ) : (
-                sanitizeContact.map((contact, index) => (
-                  <tr className="hover:bg-gray-500" key={index}>
+                sanitizeContact.map((contact) => (
+                  <tr className="hover:bg-gray-500" key={contact._id}>
                     <td>{contact?.name}</td>
                     <td>{contact?.phone}</td>
                     <td>{contact?.email}</td>

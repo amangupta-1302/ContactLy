@@ -5,7 +5,7 @@ import { toast } from "react-hot-toast"
 
 export const useAuthStore = create((set) => ({
     authUser: null,
-    isSigninUp: false,
+    isSigningUp: false,
     isLoggingIn: false,
     isCheckingAuth: true,
 
@@ -25,7 +25,7 @@ export const useAuthStore = create((set) => ({
     },
 
     signup: async (formData) => {
-        set({ isSigninUp: true })
+        set({ isSigningUp: true })
         try {
             const res = await axiosInstance.post("/users/signup", formData)
             set({ authUser: res.data })
@@ -33,8 +33,7 @@ export const useAuthStore = create((set) => ({
 
         } catch (error) {
             if (formData.email && formData.password) {
-                toast.error(
-                    error.response.data.message)
+                toast.error(error?.response?.data?.message || "Something went wrong")
             }
             console.log("Error in SignUp store", error.message)
         } finally {
@@ -62,8 +61,7 @@ export const useAuthStore = create((set) => ({
             toast.success("Logged in successfully!")
         } catch (error) {
             if (formData.email && formData.password) {
-                toast.error(
-                    error.response.data.message)
+                toast.error(error?.response?.data?.message || "Something went wrong")
             }
             console.log("Error in Login store", error.message)
         }
